@@ -1,44 +1,47 @@
-import * as React from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import OnboardingScreen from './Screens/Onboarding';
 import ProfileScreen from './Screens/Profile';
-import SplashScreen from './Screens/SplashScreen';
+import HomeScreen from './Screens/Home';
 
 const Stack = createNativeStackNavigator();
 
 export default function App() {
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [isOnboardingCompleted, setIsOnboardingCompleted] = React.useState(false);
+  const [state, setState] = useState({
+    isLoading: true,
+    isOnboardingCompleted: false,
+  });
 
- 
-  React.useEffect(() => {
-    const loadOnboardingStatus = async () => {
+  useEffect(() => {
+    const checkOnboardingStatus = async () => {
       try {
-        const value = await AsyncStorage.getItem('onboardingCompleted');
-        if (value === 'true') {
-          setIsOnboardingCompleted(true);
-        }
+        const completed = await AsyncStorage.getItem('onboardingCompleted');
+        setState({
+          isLoading: false,
+          isOnboardingCompleted: completed === 'true',
+        });
       } catch (e) {
-        console.error('Error reading onboarding status:', e);
-      } finally {
-        setIsLoading(false);
+        console.error(e);
       }
     };
-    loadOnboardingStatus();
+    checkOnboardingStatus();
   }, []);
 
-  if (isLoading) {
-    return <SplashScreen />;
+  if (state.isLoading) {
+    return null; 
   }
 
   return (
     <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {isOnboardingCompleted ? (
-          <Stack.Screen name="Profile" component={ProfileScreen} />
+      <Stack.Navigator>
+        {state.isOnboardingCompleted ? (
+          <>
+            <Stack.Screen name="Home" component={HomeScreen} />
+            <Stack.Screen name="Profile" component={ProfileScreen} />
+          </>
         ) : (
           <Stack.Screen name="Onboarding" component={OnboardingScreen} />
         )}
